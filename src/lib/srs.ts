@@ -37,13 +37,16 @@ export function selectSessionWords(
 ): WordEntry[] {
   const now = Date.now();
   
+  // Filter to only active words (isActive = true)
+  const activeWords = allWords.filter(w => w.isActive);
+  
   // Due cards (overdue first)
-  const due = allWords
+  const due = activeWords
     .filter(w => w.dueAt <= now)
     .sort((a, b) => a.dueAt - b.dueAt);
 
   // New cards (never reviewed)
-  const newCards = allWords
+  const newCards = activeWords
     .filter(w => w.reps === 0 && w.dueAt > now)
     .slice(0, newCap);
 
@@ -52,7 +55,7 @@ export function selectSessionWords(
 
   // If still not enough, add upcoming cards
   if (session.length < sessionSize) {
-    const upcoming = allWords
+    const upcoming = activeWords
       .filter(w => w.reps > 0 && w.dueAt > now)
       .sort((a, b) => a.dueAt - b.dueAt)
       .slice(0, sessionSize - session.length);

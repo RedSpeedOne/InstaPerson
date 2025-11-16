@@ -106,22 +106,30 @@ const Dashboard = ({ onNavigate }: DashboardProps) => {
         </div>
       </section>
 
-      <button
-        className="main-button"
-        onClick={() => onNavigate(isDeckEmpty ? 'words' : 'session')}
-      >
-        {isDeckEmpty ? 'Add words to start' : 'Dokończ sesję'}
-      </button>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          className="main-button flex-1"
+          onClick={() => onNavigate(isDeckEmpty ? 'words' : 'session')}
+        >
+          {isDeckEmpty ? 'Add words to start' : 'Start sesji'}
+        </button>
+        <button
+          className="btn-secondary h-[60px] justify-center px-8"
+          onClick={() => onNavigate('words')}
+        >
+          Słownictwo
+        </button>
+      </div>
 
       {isDeckEmpty && (
         <div className="vocab-card">
           <h3>Twój zestaw jest pusty</h3>
           <p className="text-sm text-graphite">
-            Przenieś swoje słówka z Insta.ling: w zakładce Słownictwo możesz wkleić listę w formacie
-            <code>{'angielskie słowo \t polska definicja'}</code> lub uzupełniać ręcznie.
+            System załadował 30 słówek systemowych do nauki. Możesz włączać/wyłączać je w sesjach lub dodać własne
+            słówka w zakładce Słownictwo.
           </p>
           <button className="vocab-btn" onClick={() => onNavigate('words')}>
-            Przejdź do listy słówek
+            Przejdź do zarządzania słówkami
           </button>
         </div>
       )}

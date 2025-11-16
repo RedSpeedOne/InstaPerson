@@ -3,7 +3,8 @@ import Dashboard from './features/dashboard/Dashboard'
 import Session from './features/session/Session'
 import WordList from './features/words/WordList'
 import Stats from './features/stats/Stats'
-import { db } from './db/database'
+import { db, addWord } from './db/database'
+import { systemWords } from './data/systemWords'
 
 type View = 'dashboard' | 'session' | 'words' | 'stats'
 
@@ -14,6 +15,24 @@ const App: React.FC = () => {
   useEffect(() => {
     const initialize = async () => {
       await db.open()
+
+      // Load system words on first run (check if any system words exist)
+      const existingWords = await db.entries.toArray()
+      const hasSystemWords = existingWords.some((w) => w.isSystemWord)
+
+      if (!hasSystemWords) {
+        // First run - load all system words
+        for (const sysWord of systemWords) {
+          await addWord({
+            term: sysWord.term,
+            displayForm: sysWord.displayForm,
+            definition: sysWord.definition,
+            sentenceTemplate: sysWord.sentenceTemplate,
+            isSystemWord: true,
+          })
+        }
+      }
+
       setLoading(false)
     }
     initialize()

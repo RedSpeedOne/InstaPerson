@@ -3,10 +3,14 @@ import type { Table } from 'dexie'
 
 export interface WordEntry {
   id?: number
-  term: string
-  definition: string
-  example: string
-  answer: string
+  term: string // base form (e.g., "run")
+  displayForm: string // form used in sentence (e.g., "running")
+  definition: string // Polish translation
+  sentenceTemplate: string // sentence with # placeholder (e.g., "He is # in the park.")
+  example: string // legacy field, keep for backward compatibility
+  answer: string // legacy field, keep for backward compatibility
+  isSystemWord: boolean // true = system word (from code), false = user word
+  isActive: boolean // true = used in sessions, false = excluded from sessions
   createdAt: number
   ef: number
   interval: number
@@ -36,6 +40,18 @@ export class InstapersonDB extends Dexie {
       entries: '++id, term, dueAt, createdAt',
       sessions: '++id, date',
     })
+    this.version(2).stores({
+      entries: '++id, term, dueAt, createdAt, isActive, isSystemWord',
+      sessions: '++id, date',
+    }).upgrade(async (trans) => {
+      // Migrate existing words to new schema
+      await trans.table('entries').toCollection().modify((word: WordEntry) => {
+        word.displayForm = word.displayForm || word.answer || word.term
+        word.sentenceTemplate = word.sentenceTemplate || word.example || `# means ${word.definition}.`
+        word.isSystemWord = word.isSystemWord ?? false
+        word.isActive = word.isActive ?? true
+      })
+    })
   }
 }
 
@@ -50,13 +66,28 @@ export async function updateWord(id: number, data: Partial<WordEntry>): Promise<
   await db.entries.update(id, data)
 }
 
-export async function addWord(entry: { term: string; definition: string; example?: string; answer?: string }) {
+export async function addWord(entry: {
+  term: string
+  displayForm?: string
+  definition: string
+  sentenceTemplate?: string
+  example?: string
+  answer?: string
+  isSystemWord?: boolean
+}) {
   const now = Date.now()
+  const displayForm = entry.displayForm?.trim() || entry.term.trim()
+  const sentenceTemplate = entry.sentenceTemplate?.trim() || `# means ${entry.definition.trim()}.`
+  
   return db.entries.add({
     term: entry.term.trim(),
+    displayForm,
     definition: entry.definition.trim(),
-    example: entry.example?.trim() || '___',
-    answer: entry.answer?.trim() || entry.term.trim(),
+    sentenceTemplate,
+    example: entry.example?.trim() || sentenceTemplate.replace('#', '___'),
+    answer: entry.answer?.trim() || displayForm,
+    isSystemWord: entry.isSystemWord ?? false,
+    isActive: true, // new words are active by default
     createdAt: now,
     ef: 2.5,
     interval: 0,

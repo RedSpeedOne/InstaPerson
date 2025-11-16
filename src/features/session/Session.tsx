@@ -78,13 +78,13 @@ const Session = ({ onBack }: SessionProps) => {
     const currentItem = queue[0]
     const { word } = currentItem
     const userAnswer = answer.trim()
-    const isCorrect = userAnswer ? checkAnswer(userAnswer, word.answer) : false
+    const isCorrect = userAnswer ? checkAnswer(userAnswer, word.displayForm) : false
 
     const attemptResult: AttemptResult = {
       entryId: word.id ?? -1,
       term: word.term,
       userAnswer,
-      correctAnswer: word.answer,
+      correctAnswer: word.displayForm,
       wasCorrect: isCorrect,
       attemptNumber: currentItem.attemptCount + 1,
     }
@@ -92,7 +92,7 @@ const Session = ({ onBack }: SessionProps) => {
 
     setFeedback({
       correct: isCorrect,
-      correctAnswer: word.answer,
+      correctAnswer: word.displayForm,
     })
 
     if (isCorrect) {
@@ -200,7 +200,7 @@ const Session = ({ onBack }: SessionProps) => {
           </div>
         </div>
 
-        <p className="session-question">{formatSentence(word.example)}</p>
+        <p className="session-question">{formatSentence(word.sentenceTemplate)}</p>
         {feedback && <div className="session-bubble">{feedback.correct ? '✓' : feedback.correctAnswer}</div>}
         <p className="session-translation">{word.definition}</p>
         {feedback && (
@@ -235,8 +235,8 @@ const Session = ({ onBack }: SessionProps) => {
 }
 
 const formatSentence = (sentence: string) => {
-  if (!sentence) return 'Provide an example with ___ to display here.'
-  return sentence.includes('___') ? sentence.replace(/___/g, '________') : sentence
+  if (!sentence) return 'Provide an example with # to display here.'
+  return sentence.replace(/#/g, '_____')
 }
 
 export default Session
