@@ -19,8 +19,11 @@ export default function WordList({ onBack }: WordListProps) {
   const [search, setSearch] = useState('')
   const [form, setForm] = useState<FormState>(emptyForm)
   const [showAdd, setShowAdd] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [editing, setEditing] = useState<WordEntry | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<WordEntry | null>(null)
+  const [bulkInput, setBulkInput] = useState('')
+  const [importError, setImportError] = useState('')
 
   useEffect(() => {
     refreshWords()
@@ -43,6 +46,12 @@ export default function WordList({ onBack }: WordListProps) {
     setShowAdd(true)
   }
 
+  const openImport = () => {
+    setBulkInput('')
+    setImportError('')
+    setShowImport(true)
+  }
+
   const openEdit = (word: WordEntry) => {
     setEditing(word)
     setForm({
@@ -54,9 +63,12 @@ export default function WordList({ onBack }: WordListProps) {
 
   const closeModals = () => {
     setShowAdd(false)
+    setShowImport(false)
     setEditing(null)
     setConfirmDelete(null)
     setForm(emptyForm)
+    setBulkInput('')
+    setImportError('')
   }
 
   const handleSubmit = async () => {
@@ -88,6 +100,58 @@ export default function WordList({ onBack }: WordListProps) {
     }
   }
 
+  const parseBulkLines = (text: string) => {
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+
+    const entries: FormState[] = []
+
+    lines.forEach((line) => {
+      let parts = line.split('/').map((part) => part.trim())
+      if (parts.length < 2) {
+        parts = line.split('\t').map((part) => part.trim())
+      }
+      if (parts.length < 2) {
+        const hyphenIndex = line.indexOf('-')
+        if (hyphenIndex !== -1) {
+          parts = [line.slice(0, hyphenIndex).trim(), line.slice(hyphenIndex + 1).trim()]
+        }
+      }
+      if (parts.length >= 2) {
+        const [term, definition, example] = parts
+        entries.push({
+          term,
+          definition,
+          example: example ?? '',
+        })
+      }
+    })
+
+    return entries
+  }
+
+  const handleImport = async () => {
+    const entries = parseBulkLines(bulkInput)
+    if (!entries.length) {
+      setImportError('No valid lines found. Use "english/polish/example", "english\\tpolish", or "english - polish".')
+      return
+    }
+
+    for (const entry of entries) {
+      await addWord({
+        term: entry.term,
+        definition: entry.definition,
+        example: entry.example || '___',
+        answer: entry.term,
+      })
+    }
+
+    await refreshWords()
+    closeModals()
+  }
+
   return (
     <section className="panel space-y-6">
       <div className="flex items-center justify-between">
@@ -108,9 +172,17 @@ export default function WordList({ onBack }: WordListProps) {
           onChange={(e) => setSearch(e.target.value)}
           className="w-full rounded-2xl border border-[#dfe3eb] px-4 py-3 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         />
-        <button className="btn-primary h-[52px] w-full justify-center sm:w-auto sm:px-8" onClick={openAdd}>
-          Add new word
-        </button>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <button className="btn-primary h-[52px] w-full justify-center sm:w-auto sm:px-8" onClick={openAdd}>
+            Add new word
+          </button>
+          <button
+            className="btn-secondary h-[52px] w-full justify-center sm:w-auto sm:px-8"
+            onClick={openImport}
+          >
+            Import list
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -159,6 +231,22 @@ export default function WordList({ onBack }: WordListProps) {
           onClose={closeModals}
         >
           <FormFields form={form} onChange={setForm} />
+        </Modal>
+      )}
+
+      {showImport && (
+        <Modal title="Import list" primaryLabel="Import" onPrimary={handleImport} onClose={closeModals}>
+          <p className="text-sm text-graphite">
+            Paste one entry per line using <code>english/polish/example</code>. You can also use tab-separated
+            (<code>{'english \t polish \t example'}</code>) or hyphen (<code>english - polish</code>) formats.
+          </p>
+          <textarea
+            className="mt-3 h-48 w-full rounded-2xl border border-[#dfe3eb] px-4 py-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            value={bulkInput}
+            onChange={(e) => setBulkInput(e.target.value)}
+            placeholder={'cat / kot / A cat says meow'}
+          />
+          {importError && <p className="text-sm text-red-500">{importError}</p>}
         </Modal>
       )}
 

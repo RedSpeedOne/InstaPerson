@@ -4,7 +4,6 @@ import Session from './features/session/Session'
 import WordList from './features/words/WordList'
 import Stats from './features/stats/Stats'
 import { db } from './db/database'
-import { starterWords } from './data/starterWords'
 
 type View = 'dashboard' | 'session' | 'words' | 'stats'
 
@@ -14,21 +13,7 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const initialize = async () => {
-      const count = await db.entries.count()
-      if (count === 0) {
-        const now = Date.now()
-        await db.entries.bulkAdd(
-          starterWords.map((w) => ({
-            ...w,
-            createdAt: now,
-            ef: 2.5,
-            interval: 0,
-            reps: 0,
-            lapses: 0,
-            dueAt: now,
-          })),
-        )
-      }
+      await db.open()
       setLoading(false)
     }
     initialize()

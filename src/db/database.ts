@@ -19,7 +19,7 @@ export interface WordEntry {
 export interface SessionLog {
   id?: number
   date: string
-  items: any[]
+  items: { entryId: number; term: string; userAnswer: string; correctAnswer: string; wasCorrect: boolean }[]
   correct: number
   total: number
   durationSec: number
